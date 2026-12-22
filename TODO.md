@@ -4,43 +4,32 @@ Forward-looking state. Session history lives in [SESSIONS.md](SESSIONS.md).
 
 ## Current state
 
-**As of 2026-11-15 (latest session):** baton 0.5.0 is on `main` and pushed
-(PR #13): handoff now proposes entries for a theme-first `LEARNINGS.md`, and
-this repo has its first one. Both hosts still have 0.4.3 installed, and 0.5.0
-is tested in Claude Code only, from the working copy. Parts 2 to 4 of the
-design are not built. Detail is in the local `SESSIONS.md`.
+**As of 2026-12-22:** Baton 0.6.0 shipped in PR #16 (`20061cd`), and fresh
+Claude Code and Codex sessions both reported the new startup version.
+Handoff follows project push rules and otherwise asks, while Decide stays
+local. Next is issue #17 in a dedicated session (see local `SESSIONS.md`).
 
 ## Needs attention
 
-- ⚠️ **0.5.0 has not been installed fresh in either host.** It adds
-  `skills/handoff/references/learnings-split.md`, the first reference file,
-  and it is unchecked that the hosts copy that folder on install.
+- ⚠️ **Codex truncates the handoff skill.** All three tests at `771b635`
+  recovered by reading the rest from disk. The exact limit is unknown.
+  The push safeguards are near the end of the file.
 - ⚠️ **`docs/baton-learnings-design.md` is still not committed.** This repo
   is public, and the doc names personal projects, a work pattern, and local
   paths. Decide: commit as is, trim the personal parts first, or keep it
   local.
-- ⚠️ **The previous handoff's `TODO.md` is public in Git history** (commit
-  `5cf31e6`), with three home-directory paths. Left on purpose (see
-  SESSIONS.md 2026-11-15, the 0.5.0 entry).
 - ⚠️ **The journal has one backup, made 2026-11-14,** in a folder outside
   this repo (named in SESSIONS.md 2026-11-14). Why the journal can be lost
   is in `LEARNINGS.md` under "Git and the journal".
-- ⚠️ **Bundled Codex hook discovery remains unresolved.** The plugin's skills
-  load, but isolated `hooks/list` probes found no plugin-sourced hook. The
-  working hook is from Codex user config and points at this checkout, so
-  moving the checkout requires updating that config. `README.md` still
-  describes the bundled-hook trust path; update it after the cause and
-  supported fix are established (see sessions/2026-07-13--2026-11-05.md,
-  2026-11-04).
 - ⚠️ **Settle the icon before any directory submission.** The validator says
   the listing icon can be set only once, at the first portal submission; the
   docs do not confirm this. The dark outline is faint on dark backgrounds and
   there is no dark variant (Codex has a `logoDark` field). Where Codex shows
   `logo` has not been looked at.
-- ⚠️ **Unexercised paths.** Rotation's plain-`mv` path for a git-ignored
-  journal (this repo's next rotation will be the first; the journal is at
-  ~480 lines). The `LEARNINGS.md` split in a live session. A handoff that
-  adds a new entry under an existing theme. The `TODO.md` privacy rule.
+- ⚠️ **Journal rotation is due at the next handoff.** Confirm before moving
+  the ignored journal with plain `mv`. Check that the archive stays ignored.
+  Still untested live are the learnings split, adding to a pre-existing
+  theme, and a deliberate privacy test for committed `TODO.md`.
 - ⚠️ **The skill cannot hand off a repo other than the session's own.**
   Cross-repo targeting remains a known edge.
 - ⚠️ **Changes made outside this repo on 2026-11-15** are listed in
@@ -61,26 +50,22 @@ design are not built. Detail is in the local `SESSIONS.md`.
 
 ## Pick up here
 
-1. Update baton to 0.5.0 in both hosts (commands in `README.md`, "Update"),
-   start a new session, and check that the installed copy contains
-   `skills/handoff/references/learnings-split.md`.
-2. Run the Codex tests in a new scratch repo, in a fresh Codex task: a first
-   `$baton:handoff` that should stop and ask about a learning candidate, then
-   the `$baton:decide` steps still owed from 0.4.0 (park one decision,
-   withdraw one, settle the parked one; steps and expected results in
-   SESSIONS.md 2026-11-14, the 0.4.1 entry).
+1. In a dedicated session for **#17**, compare Codex truncation on 0.5.0
+   and 0.6.0 using clean exports. See `SESSIONS.md` 2026-12-22. Try moving
+   initialization templates and journal rotation into references, keeping
+   approval and push safeguards visible. Test fresh installs in both hosts.
+2. In scratch repos, test the learning approval pause and the final push
+   safeguards from `97286e2` with a fork and submodule settings. Also finish
+   the Codex Decide tests (park, withdraw, settle) from `SESSIONS.md`
+   2026-11-14, the 0.4.1 entry.
 3. Pick the next part of the design to build. Part 3 (workstream index) only
    changes `TODO.md` and the hook's wording; Part 2 (promotion check) writes
    outside the repo and needs more care.
 
 **Later —** repeat the git-ignored `TODO.md` handoff in a new scratch repo
-and check that it still commits `.gitignore` alone. Consider moving journal
-rotation into a reference file (the handoff skill is 480 lines). In a
-`retrieval-lab` session, write the first two wiki session notes to test the
-note template. Dogfood in mise, comparing Claude Code `/baton:handoff` with
-Codex `$baton:handoff`. Diagnose plugin-sourced hook discovery in Codex,
-keeping the working user hook until the native path is verified. Work port:
-clone on the work laptop, check the company's plugin policy, test, falling
+and check that it still commits `.gitignore` alone. Earlier plans for wiki
+session notes and cross-project trials are in the local journal, 2026-12-22.
+Work port: clone on the work laptop, check the company's plugin policy, test, falling
 back to the skills-only install from the README if plugins or hooks are
 locked down; once proven in daily use, register it on the internal skill
 marketplace.

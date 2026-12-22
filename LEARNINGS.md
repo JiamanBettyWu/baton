@@ -18,6 +18,7 @@ How to keep this file:
 
 - **Git and the journal** — Git behavior that affects the git-ignored
   `SESSIONS.md` journal and its `sessions/` archive.
+- **Codex startup hooks** — SessionStart output and hook trust after updates.
 
 ## Git and the journal
 
@@ -25,3 +26,15 @@ How to keep this file:
   git-ignored journal on disk with the old tracked copy, because the journal
   was still tracked in those commits. Back the journal up before such a
   checkout.
+
+## Codex startup hooks
+
+- **2026-12-22** — Codex CLI 0.178.0 treats a leading `[` in SessionStart
+  output as JSON. A bare `[Baton v0.6.0]` caused it to reject the entire
+  message. Leading whitespace did not help. Keep the Markdown heading
+  prefix in `hooks/session-start.sh` so `# [Baton v0.6.0]` stays plain text.
+- **2026-12-22** — Updating plugin contents can invalidate Codex hook trust
+  even when the command in `hooks/hooks.json` is unchanged. After the
+  0.5.0 to 0.6.0 update, `hooks/list` showed the enabled hook as `modified`.
+  Review the installed hook before renewing trust. Check for `trusted`
+  and ask a fresh session to quote the startup header.

@@ -30,13 +30,16 @@ A `SessionStart` hook injects `TODO.md` plus the latest journal entry's title
 when a session starts or resumes, and says when to look in the journal and in
 `LEARNINGS.md`. It does not print either of them. The hook activates when the journal exists,
 or when `TODO.md` points at `SESSIONS.md` (a clone without the local journal),
-so a project with an unrelated `TODO.md` is unaffected.
+so a project with an unrelated `TODO.md` is unaffected. The first line of
+the injected context identifies the hook that ran, for example
+`# [Baton v0.6.0]` or `# [Baton vunknown]` if the version is unavailable. Ask
+the agent to quote that line to compare hosts after an update.
 
 ## Skills
 
 | Workflow | Claude Code | Codex | What it does |
 | --- | --- | --- | --- |
-| Handoff | `/baton:handoff [notes]` | `$handoff` with optional notes | Sweeps for loose ends and stale docs, appends to `SESSIONS.md`, refreshes `TODO.md`, proposes entries for `LEARNINGS.md`, and creates a scoped commit that never pushes |
+| Handoff | `/baton:handoff [notes]` | `$handoff` with optional notes | Sweeps for loose ends and stale docs, appends to `SESSIONS.md`, refreshes `TODO.md`, proposes entries for `LEARNINGS.md`, and follows the [handoff push rule](#pushing-a-handoff) after committing |
 | Decide | `/baton:decide <outcome>` | `$decide` with the outcome | Logs a decision and its reasoning, promotes the matching branch of the plan (or parks or withdraws the decision), flags invalidated work, and creates a scoped records-only commit |
 
 Both workflows are explicit-only. They do not run unless the user invokes the
@@ -45,6 +48,20 @@ skill or directly asks for that action.
 If a project git-ignores any of its notes files, both workflows treat those
 files as local-only: they still write them but leave them out of the commit
 instead of forcing ignored paths into Git.
+
+### Pushing a handoff
+
+By default, handoff lists the destination and outgoing commits, then asks
+whether to push. To change that default, add a rule to your project
+instructions, such as “Push handoff commits automatically” or “Keep handoff
+commits local.” Decide always leaves its commit local.
+
+Even with automatic pushes enabled, handoff asks first if the push would
+include other commits, the branch has no upstream, the push would create
+a remote branch, or Git pushes somewhere other than the upstream (such as
+your fork). With no remote or no new handoff commit, it skips the question.
+Handoff skips submodule pushes and checks that the destination branch points
+to the handoff commit. It never force-pushes and leaves rejected commits local.
 
 ## Install
 
@@ -163,7 +180,7 @@ The test for an entry: would a new session waste time rediscovering this?
 
 The state files are human-readable and human-editable, and `TODO.md` is
 reviewable in Git.
-Both skills stage only the records they created or updated and never push.
+Both skills stage only the records they created or updated.
 `TODO.md` stays current-state only; resolved decisions move to the append-only
 journal, and parked decisions keep their full options in `PARKED.md` with a
 one-line pointer in `TODO.md`. If handoffs are frequently missed, add a

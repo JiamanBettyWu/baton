@@ -4,6 +4,7 @@ set -eu
 
 REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 HOOK="$REPO_ROOT/hooks/session-start.sh"
+VERSION=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$REPO_ROOT/plugin.json")
 HOOK_COMMAND=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["hooks"]["SessionStart"][0]["hooks"][0]["command"])' "$REPO_ROOT/hooks/hooks.json")
 TMP_ROOT=$(mktemp -d)
 trap 'rm -rf "$TMP_ROOT"' EXIT
@@ -27,6 +28,11 @@ assert_not_contains() {
   esac
 }
 
+assert_header() {
+  [ "${1%%$'\n'*}" = "# [Baton v$2]" ] || fail "expected first line # [Baton v$2]"
+  assert_not_contains "${1#*$'\n'}" '[Baton v'
+}
+
 write_todo() {
   MARKER="${2:-TODO-SENTINEL}"
   mkdir -p "$1"
@@ -45,10 +51,32 @@ CLAUDE_FIXTURE="$TMP_ROOT/claude-project"
 write_todo "$CLAUDE_FIXTURE"
 write_sessions "$CLAUDE_FIXTURE"
 OUTPUT=$(cd "$TMP_ROOT" && CLAUDE_PROJECT_DIR="$CLAUDE_FIXTURE" "$HOOK")
+assert_header "$OUTPUT" "$VERSION"
 assert_contains "$OUTPUT" 'TODO-SENTINEL'
 assert_contains "$OUTPUT" '2026-09-22 (latest fixture)'
 assert_not_contains "$OUTPUT" 'LATEST-JOURNAL-BODY'
 assert_not_contains "$OUTPUT" 'OLDER-JOURNAL-BODY'
+CONTEXT=${OUTPUT#*$'\n'}
+
+# A different install, with spaces in its path and decoy project metadata.
+INSTALL="$TMP_ROOT/test plugin"
+mkdir -p "$INSTALL/hooks"
+cp "$HOOK" "$INSTALL/hooks/"
+printf '%s\n' '{"version":"9.8.7-rc.1"}' > "$INSTALL/plugin.json"
+printf '%s\n' '{"version":"1.2.3"}' > "$CLAUDE_FIXTURE/plugin.json"
+OUTPUT=$(cd "$CLAUDE_FIXTURE" && env -u CLAUDE_PROJECT_DIR \
+  PLUGIN_ROOT="$REPO_ROOT" "$INSTALL/hooks/session-start.sh")
+assert_header "$OUTPUT" '9.8.7-rc.1'
+rm "$INSTALL/plugin.json"
+for manifest in missing '{"author":{"version":"1.0.0"}}' '{"version":"broken"}'; do
+  if [ "$manifest" != missing ]; then
+    printf '%s\n' "$manifest" > "$INSTALL/plugin.json"
+  fi
+  OUTPUT=$(cd "$CLAUDE_FIXTURE" && env -u CLAUDE_PROJECT_DIR "$INSTALL/hooks/session-start.sh" 2>&1)
+  assert_header "$OUTPUT" unknown
+  [ "${OUTPUT#*$'\n'}" = "$CONTEXT" ] ||
+    fail 'missing version changed the startup context'
+done
 
 # The closing sentence says when to look things up; LEARNINGS.md is pointed
 # at, never printed.
@@ -112,6 +140,7 @@ assert_contains "$OUTPUT" '2026-09-22 (latest fixture)'
 JOURNAL_ONLY="$TMP_ROOT/journal-only"
 write_sessions "$JOURNAL_ONLY"
 OUTPUT=$(CLAUDE_PROJECT_DIR="$JOURNAL_ONLY" "$HOOK")
+assert_header "$OUTPUT" "$VERSION"
 assert_contains "$OUTPUT" 'has no TODO.md current-state file yet'
 assert_contains "$OUTPUT" 'If LEARNINGS.md exists, read its index'
 assert_contains "$OUTPUT" '2026-09-22 (latest fixture)'
@@ -129,6 +158,7 @@ mkdir -p "$NO_JOURNAL"
 printf '%s\n' '# TODO' '' 'History lives in [SESSIONS.md](SESSIONS.md).' '' \
   '## Current state' 'NO-JOURNAL-SENTINEL' > "$NO_JOURNAL/TODO.md"
 OUTPUT=$(CLAUDE_PROJECT_DIR="$NO_JOURNAL" "$HOOK")
+assert_header "$OUTPUT" "$VERSION"
 assert_contains "$OUTPUT" 'NO-JOURNAL-SENTINEL'
 assert_contains "$OUTPUT" 'is not in this checkout'
 # A fresh clone has no journal, so LEARNINGS.md is the knowledge it does get:

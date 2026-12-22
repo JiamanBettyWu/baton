@@ -469,22 +469,31 @@ disk only:
 Skip pushing and asking if there's no handoff commit, no remote, or a
 user or project instruction against pushing.
 
-1. Use the current branch's upstream. If unset, propose the same branch
-   name on the project's chosen or sole remote. If detached, the target is
-   ambiguous, or you can't verify the range, stop and report why.
+1. Resolve Git's push target separately from the upstream. On the current
+   branch, run `git for-each-ref --format='%(push:remotename) %(push) %(upstream:remotename) %(upstream)' "$(git symbolic-ref HEAD)"`.
+   Use the push remote, which can be a fork. If the push ref is blank,
+   check `remote.<remote>.push` and `push.default`. With the default
+   `simple` policy and no explicit refspec, propose the local branch name
+   on the fork or, without an upstream, on the configured or sole remote.
+   If detached, pushing is disabled, the target is ambiguous, or you can't
+   verify the range, stop and report why.
 2. Verify a single push URL (`git remote get-url --push --all <remote>`)
    and check its live heads (`git ls-remote --heads <push-url>`). **Before pushing
    or asking, show the remote and branch and list each outgoing commit** with
    `git log --oneline <live-tip>..<handoff-sha>`. For a new branch, list
    `git log --oneline <handoff-sha> --not <live-tips...>` (all if none).
 3. Push automatically **only** when active project instructions say to push
-   handoffs and the handoff is the sole commit going to an existing upstream.
+   handoffs and the handoff is the sole commit going to an existing upstream
+   with matching remote, branch and fetch URL (`git remote get-url <upstream-remote>`).
    Otherwise end the report by asking whether to push and **wait for a yes**.
+   Explain any destination difference without displaying URL credentials.
    Name any extra commits, even under an automatic rule. Mention a missing
    upstream or new remote branch in the question.
 4. Recheck after approval and ask again if the destination or range changed.
-   Use `git push --no-follow-tags <remote> <handoff-sha>:refs/heads/<branch>`.
+   Use `git push --no-follow-tags --recurse-submodules=no <remote> <handoff-sha>:refs/heads/<branch>`.
    Never force-push. Report rejection and leave the local commit intact.
+   Confirm success only if `git ls-remote --heads <push-url> refs/heads/<branch>`
+   returns the exact handoff SHA. Report a mismatch or failed check without retrying.
 
 ## Report back
 

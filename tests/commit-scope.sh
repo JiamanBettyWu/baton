@@ -3,6 +3,7 @@
 set -eu
 
 TMP_ROOT=$(mktemp -d)
+HANDOFF="$(cd "$(dirname "$0")/.." && pwd)/skills/handoff/SKILL.md"
 trap 'rm -rf "$TMP_ROOT"' EXIT
 
 fail() {
@@ -300,14 +301,36 @@ git init -q --bare "$TMP_ROOT/remote.git"
   [ "$(git log --format=%s "$handoff" --not "$tip")" = "$expected" ] ||
     fail 'new branch range included shared history or omitted local work'
 
-  # Pin the reviewed SHA even if HEAD moves. Do not publish tags.
+  # The skill must override both settings, even when HEAD moves after review.
+  grep -Fq 'git push --no-follow-tags --recurse-submodules=no <remote> <handoff-sha>:refs/heads/<branch>' "$HANDOFF" ||
+    fail 'handoff no longer specifies the tested scoped push'
   git config push.followTags true
+  git config push.recurseSubmodules only
   git tag -a private-tag -m 'Local tag'
   git commit -q --allow-empty -m 'Later work'
-  git push -q --no-follow-tags origin "$handoff:refs/heads/shared"
+  git push -q --no-follow-tags --recurse-submodules=no origin "$handoff:refs/heads/shared"
   [ "$(git ls-remote --heads "$url" refs/heads/shared | cut -f1)" = "$handoff" ] ||
     fail 'push did not stop at the reviewed commit'
   [ -z "$(git ls-remote --tags "$url")" ] || fail 'push included a tag'
+
+  # A fork can be the push destination while origin/shared remains upstream.
+  git init -q --bare "$TMP_ROOT/fork.git"
+  git remote add fork "$TMP_ROOT/fork.git"
+  git config remote.pushDefault fork
+  git config push.default current
+  branch=$(git symbolic-ref --short HEAD)
+  targets=$(git for-each-ref --format='%(push:remotename) %(push) %(upstream:remotename) %(upstream)' "$(git symbolic-ref HEAD)")
+  [ "$targets" = "fork refs/remotes/fork/$branch origin refs/remotes/origin/shared" ] ||
+    fail "unexpected push and upstream targets: $targets"
+  # Simulate approval of the different destination and verify both live tips.
+  remote=${targets%% *}
+  fork_url=$(git remote get-url --push --all "$remote")
+  approved=$(git rev-parse HEAD)
+  git push -q --no-follow-tags --recurse-submodules=no "$remote" "$approved:refs/heads/$branch"
+  [ "$(git ls-remote --heads "$fork_url" "refs/heads/$branch" | cut -f1)" = "$approved" ] ||
+    fail 'fork did not receive the approved commit'
+  [ "$(git ls-remote --heads "$url" refs/heads/shared | cut -f1)" = "$handoff" ] ||
+    fail 'fork push advanced the upstream branch'
 )
 
 echo 'commit-scope smoke tests passed'

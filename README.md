@@ -57,10 +57,11 @@ instructions, such as “Push handoff commits automatically” or “Keep handof
 commits local.” Decide always leaves its commit local.
 
 Even with automatic pushes enabled, handoff asks first if the push would
-include other commits, the branch has no upstream, or the push would create
-a remote branch. With no remote or no new handoff commit, it skips the
-question. If a push is rejected, handoff reports the error and leaves the
-commit local. It never force-pushes.
+include other commits, the branch has no upstream, the push would create
+a remote branch, or Git pushes somewhere other than the upstream (such as
+your fork). With no remote or no new handoff commit, it skips the question.
+Handoff skips submodule pushes and checks that the destination branch points
+to the handoff commit. It never force-pushes and leaves rejected commits local.
 
 ## Install
 

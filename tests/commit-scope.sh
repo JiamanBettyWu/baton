@@ -279,4 +279,35 @@ EXPECTED=$(printf '%s\n' 'LEARNINGS.md' 'learnings/theme-one.md' 'learnings/them
 [ "$(git -C "$LEARN" diff --cached --name-only)" = 'src/feature.py' ] ||
   fail 'unrelated staged path was not preserved'
 
+# Handoff push scope. A stale tracking ref can hide an earlier local commit.
+PUSH="$TMP_ROOT/push"
+mkdir -p "$PUSH"
+init_repo "$PUSH"
+git init -q --bare "$TMP_ROOT/remote.git"
+(
+  cd "$PUSH"
+  git remote add origin "$TMP_ROOT/remote.git"
+  git push -q -u origin HEAD:refs/heads/shared
+  git commit -q --allow-empty -m 'Unpublished feature'
+  git update-ref refs/remotes/origin/shared HEAD
+  git commit -q --allow-empty -m 'Handoff: verified'
+  handoff=$(git rev-parse HEAD)
+  url=$(git remote get-url --push --all origin)
+  tip=$(git ls-remote --heads "$url" refs/heads/shared | cut -f1)
+  expected=$(printf '%s\n' 'Handoff: verified' 'Unpublished feature')
+  [ "$(git log --format=%s "$tip..$handoff")" = "$expected" ] ||
+    fail 'live range omitted an outgoing commit'
+  [ "$(git log --format=%s "$handoff" --not "$tip")" = "$expected" ] ||
+    fail 'new branch range included shared history or omitted local work'
+
+  # Pin the reviewed SHA even if HEAD moves. Do not publish tags.
+  git config push.followTags true
+  git tag -a private-tag -m 'Local tag'
+  git commit -q --allow-empty -m 'Later work'
+  git push -q --no-follow-tags origin "$handoff:refs/heads/shared"
+  [ "$(git ls-remote --heads "$url" refs/heads/shared | cut -f1)" = "$handoff" ] ||
+    fail 'push did not stop at the reviewed commit'
+  [ -z "$(git ls-remote --tags "$url")" ] || fail 'push included a tag'
+)
+
 echo 'commit-scope smoke tests passed'

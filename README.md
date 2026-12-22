@@ -30,7 +30,10 @@ A `SessionStart` hook injects `TODO.md` plus the latest journal entry's title
 when a session starts or resumes, and says when to look in the journal and in
 `LEARNINGS.md`. It does not print either of them. The hook activates when the journal exists,
 or when `TODO.md` points at `SESSIONS.md` (a clone without the local journal),
-so a project with an unrelated `TODO.md` is unaffected.
+so a project with an unrelated `TODO.md` is unaffected. The first line of
+the injected context identifies the hook that ran, for example
+`[Baton v0.6.0]` or `[Baton vunknown]` if the version is unavailable. Ask
+the agent to quote that line to compare hosts after an update.
 
 ## Skills
 

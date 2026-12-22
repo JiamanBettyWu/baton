@@ -29,7 +29,7 @@ assert_not_contains() {
 }
 
 assert_header() {
-  [ "${1%%$'\n'*}" = "[Baton v$2]" ] || fail "expected first line [Baton v$2]"
+  [ "${1%%$'\n'*}" = "# [Baton v$2]" ] || fail "expected first line # [Baton v$2]"
   assert_not_contains "${1#*$'\n'}" '[Baton v'
 }
 

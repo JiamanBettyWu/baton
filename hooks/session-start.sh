@@ -24,7 +24,8 @@ version_header() {
   if [[ -f "$manifest" && -r "$manifest" && $(<"$manifest") =~ $pattern ]]; then
     version=${BASH_REMATCH[2]}
   fi
-  printf '[Baton v%s]\n' "$version"
+  # Codex treats a leading '[' as JSON. A Markdown heading stays plain text.
+  printf '# [Baton v%s]\n' "$version"
 }
 
 CURRENT_DIR="${PWD:-.}"
